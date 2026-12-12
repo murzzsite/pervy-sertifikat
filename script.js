@@ -59,12 +59,16 @@
 
       btn.disabled = true;
       btn.textContent = 'Отправляем...';
+      form.querySelector('.form__fail')?.remove();
+      const ctrl = new AbortController();
+      const timer = setTimeout(() => ctrl.abort(), 15000);
 
       try {
         const resp = await fetch(LEAD_ENDPOINT, {
           method: 'POST',
           headers: { 'Content-Type': 'application/json' },
           body: JSON.stringify(payload),
+          signal: ctrl.signal,
         });
         if (!resp.ok) throw new Error('HTTP ' + resp.status);
         btn.textContent = 'Заявка отправлена ✓';
@@ -72,7 +76,14 @@
       } catch (err) {
         console.error(err);
         btn.textContent = 'Ошибка, попробуйте ещё раз';
+        const fail = document.createElement('p');
+        fail.className = 'form__fail';
+        fail.setAttribute('role', 'alert');
+        fail.style.cssText = 'margin:12px 0 0;font-size:15px;line-height:1.5';
+        fail.innerHTML = 'Заявка не отправилась. Позвоните <a href="tel:+79998036585" style="text-decoration:underline">+7 999 803-65-85</a> или <a href="https://max.ru/u/f9LHodD0cOJgO6peRQNPILQHI05TbeVEGwHFwjnreoG7O0PzGfiy62sOcVg" target="_blank" rel="noopener" style="text-decoration:underline">напишите в MAX</a>.';
+        btn.after(fail);
       } finally {
+        clearTimeout(timer);
         setTimeout(() => { btn.textContent = orig; btn.disabled = false; }, 3000);
       }
     });
